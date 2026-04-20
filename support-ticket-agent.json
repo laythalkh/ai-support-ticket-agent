@@ -1,0 +1,92 @@
+{
+  "name": "AI Support Ticket Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "authentication": "airtableTokenApi",
+        "baseId": {
+          "__rl": true,
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "mode": "id"
+        },
+        "tableId": {
+          "__rl": true,
+          "value": "YOUR_TABLE_ID",
+          "mode": "id"
+        },
+        "triggerField": "Ticket ID",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [-416, -48],
+      "id": "airtable-trigger",
+      "name": "Airtable Trigger",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:11434/api/generate",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={\"Content-Type\": \"application/json\"}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"model\": \"llama3\",\"prompt\": \"You are an IT support assistant.\\n\\nSummarize this ticket:\\n\\nTicket ID: {{$json.fields['Ticket ID']}}\\nUser: {{$json.fields['User']}}\\nIssue: {{$json.fields['Issue']}}\\nPriority: {{$json.fields['Priority']}}\\nDate: {{$json.fields['Date Submitted']}}\\nStatus: {{$json.fields['Status']}}\\n\\nReturn:\\n- Issue summary\\n- Priority\\n- Suggested action\",\"stream\": false}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [-144, -240],
+      "id": "ai-processing",
+      "name": "AI Processing"
+    },
+    {
+      "parameters": {
+        "sendTo": "example@email.com",
+        "subject": "New Support Ticket Summary",
+        "message": "={{$json.response}}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [96, -48],
+      "id": "send-email",
+      "name": "Send Email",
+      "credentials": {}
+    }
+  ],
+  "connections": {
+    "Airtable Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Processing": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
